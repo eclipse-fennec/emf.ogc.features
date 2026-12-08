@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,8 @@ import java.util.Set;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.fennec.codec.geojson.GeoJsonResourceFactoryImpl;
 import org.eclipse.fennec.ogc.features.api.CollectionDescriptor;
+import org.eclipse.fennec.ogc.features.api.FilterLanguage;
+import org.eclipse.fennec.ogc.features.api.conformance.ConformanceClasses;
 import org.eclipse.fennec.ogc.features.example.bath.BathPackage;
 import org.eclipse.fennec.ogc.features.geo.GeoJsonFeatureImporter;
 import org.eclipse.fennec.ogc.features.geo.GeoJsonText;
@@ -40,6 +43,7 @@ import org.qgis.project.MapLayer;
 import org.qgis.project.Project;
 import org.qgis.project.io.QgisProjectFiles;
 
+import net.opengis.cql2.Predicate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -47,6 +51,27 @@ class OgcApiTest {
 
 	private static final String BASE = "http://localhost:8080/ogc";
 	private static final JsonMapper MAPPER = JsonMapper.builder().build();
+
+	/** a conformance class of a filter language that is not one of the server's own */
+	private static final String MOCK_CLASS = "http://www.opengis.net/spec/mock/1.0/conf/mock";
+
+	private static final FilterLanguage MOCK_LANGUAGE = new FilterLanguage() {
+
+		@Override
+		public String name() {
+			return "mock";
+		}
+
+		@Override
+		public Predicate parse(String filter) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public List<String> conformanceClasses() {
+			return List.of(MOCK_CLASS);
+		}
+	};
 
 	private static OgcApi api;
 
@@ -93,6 +118,24 @@ class OgcApiTest {
 		assertThat(get("/conformance").path("conformsTo").valueStream().map(JsonNode::asString))
 				.contains("http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
 						"http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson");
+	}
+
+	@Test
+	void conformanceClassesAreTheCoreOnesWithoutAFilterLanguage() {
+		assertThat(api.conformanceClasses()).isEqualTo(ConformanceClasses.CORE_CLASSES);
+	}
+
+	@Test
+	void aFilterLanguageAddsThePartThreeClassesAndItsOwn() {
+		OgcApi filtering = new OgcApi(new CollectionRegistry(), () -> Map.of("mock", MOCK_LANGUAGE),
+				new OgcApi.Settings("Freizeitbad", "Demo", 10, 100));
+		List<String> expected = new ArrayList<>(ConformanceClasses.CORE_CLASSES);
+		expected.addAll(ConformanceClasses.FILTER_CLASSES);
+		expected.add(MOCK_CLASS);
+		assertThat(filtering.conformanceClasses()).isEqualTo(expected);
+		assertThat(ConformanceClasses.standardsOf(filtering.conformanceClasses())).containsExactly(
+				ConformanceClasses.FEATURES_PART_1_STANDARD, ConformanceClasses.FEATURES_PART_3_STANDARD,
+				"http://www.opengis.net/doc/IS/mock/1.0");
 	}
 
 	@Test

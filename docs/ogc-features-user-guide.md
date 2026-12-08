@@ -47,7 +47,9 @@ The server lists these conformance classes under `/conformance`:
 | CQL2 | `basic-cql2`, `advanced-comparison-operators`, `basic-spatial-functions`, `basic-spatial-functions-plus`, `spatial-functions`, `property-property`, `cql2-text`, `cql2-json` |
 
 The Part 3 and CQL2 classes are listed only when the filter languages of
-`org.eclipse.fennec.ogc.features.cql2` are installed.
+`org.eclipse.fennec.ogc.features.cql2` are installed. A consumer in the same framework can
+read the list, and the standards behind it, from a service rather than over HTTP: see
+[Conformance in the Framework](#55-conformance-in-the-framework).
 
 How the pieces fit together is described in the
 [Architecture Guide](ogc-features-architecture.md).
@@ -500,6 +502,44 @@ Errors come as JSON (`code`, `description`) or, for HTML clients, as an HTML pag
 
 A filter is validated against the collection the same way for every backend, so a filter is
 either accepted everywhere or rejected with 400 everywhere.
+
+### 5.5 Conformance in the Framework
+
+`/ogc/conformance` is the answer for an HTTP client. A bundle in the same framework —
+a catalogue publishing the root, say — reads the same answer from a service instead. Every
+server instance is registered under `ConformanceDeclaration` as well as `Servlet`, with the
+service properties of its configuration, so a filter picks the root:
+
+```java
+@Reference(target = "(osgi.http.whiteboard.servlet.name=fennec-ogc-features)")
+ConformanceDeclaration root;
+
+List<String> classes = root.conformanceClasses();  // what /conformance lists
+List<String> standards = root.standards();         // the standards behind them
+```
+
+`conformanceClasses()` grows with what is installed, exactly as `/conformance` does, so it
+names the CQL2 classes only while the filter languages are there.
+
+`standards()` is the other half: a conformance class names one requirements class, while a
+catalogue entry — `dct:conformsTo` of a DCAT `dcat:DataService`, for instance — names the
+standard document. The IRIs are not the same.
+
+| Standard | Document IRI | Constant in `ConformanceClasses` |
+|----------|--------------|----------------------------------|
+| Features Part 1: Core | `http://www.opengis.net/doc/IS/ogcapi-features-1/1.0` | `FEATURES_PART_1_STANDARD` |
+| Features Part 3: Filtering | `http://www.opengis.net/doc/IS/ogcapi-features-3/1.0` | `FEATURES_PART_3_STANDARD` |
+| Common Query Language (CQL2) | `http://www.opengis.net/doc/IS/cql2/1.0` | `CQL2_STANDARD` |
+
+`ConformanceClasses` also holds the conformance class IRIs the server contributes itself
+(`CORE_CLASSES`, `FILTER_CLASSES`) and `standardOf(String)`, which maps a class IRI to the
+document IRI of its standard. A class IRI of another shape names no standard document, so
+`standards()` leaves it out and logs it at `DEBUG`.
+
+Both types are in `org.eclipse.fennec.ogc.features.api.conformance`, a package of the API
+bundle kept apart from `org.eclipse.fennec.ogc.features.api` on purpose: it uses nothing
+but `java.util`, so importing it brings in neither EMF nor the CQL2 model nor the
+provider-side SPI a consumer of this kind has no use for.
 
 ---
 

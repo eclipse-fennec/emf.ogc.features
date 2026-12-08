@@ -32,6 +32,7 @@ import org.eclipse.fennec.ogc.features.api.FeatureResult;
 import org.eclipse.fennec.ogc.features.api.FeatureSource;
 import org.eclipse.fennec.ogc.features.api.FeatureSourceException;
 import org.eclipse.fennec.ogc.features.api.FilterLanguage;
+import org.eclipse.fennec.ogc.features.api.conformance.ConformanceClasses;
 import org.geojson.LineString;
 import org.geojson.MultiLineString;
 import org.geojson.MultiPoint;
@@ -46,18 +47,6 @@ import org.geojson.Polygon;
 final class OgcApi {
 
 	private static final System.Logger LOGGER = System.getLogger(OgcApi.class.getName());
-
-	static final List<String> CORE_CONFORMANCE = List.of(
-			"http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core",
-			"http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/geojson",
-			"http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/html",
-			"http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/oas30");
-
-	static final List<String> FILTER_CONFORMANCE = List.of(
-			"http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/queryables",
-			"http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/queryables-query-parameters",
-			"http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/filter",
-			"http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/features-filter");
 
 	/**
 	 * The server's settings.
@@ -144,11 +133,15 @@ final class OgcApi {
 		}
 	}
 
+	/**
+	 * @return the conformance classes of this root: the core ones and what the registered
+	 *         filter languages add
+	 */
 	List<String> conformanceClasses() {
-		Set<String> classes = new LinkedHashSet<>(CORE_CONFORMANCE);
+		Set<String> classes = new LinkedHashSet<>(ConformanceClasses.CORE_CLASSES);
 		Map<String, FilterLanguage> available = languages.get();
 		if (!available.isEmpty()) {
-			classes.addAll(FILTER_CONFORMANCE);
+			classes.addAll(ConformanceClasses.FILTER_CLASSES);
 			available.values().forEach(l -> classes.addAll(l.conformanceClasses()));
 		}
 		return List.copyOf(classes);

@@ -23,6 +23,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
+import org.eclipse.fennec.ogc.features.api.conformance.ConformanceClasses;
+import org.eclipse.fennec.ogc.features.api.conformance.ConformanceDeclaration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.osgi.service.condition.Condition;
@@ -56,6 +58,9 @@ class OgcHttpTest {
 	@InjectService(filter = "(osgi.http.whiteboard.servlet.name=" + BathSetup.WATER_SERVLET + ")", timeout = 10000)
 	Servlet water;
 
+	@InjectService(filter = "(osgi.http.whiteboard.servlet.name=fennec-ogc-features)", timeout = 10000)
+	ConformanceDeclaration conformance;
+
 	private static HttpResponse<String> get(String pathAndQuery) throws Exception {
 		return get(BASE, pathAndQuery);
 	}
@@ -83,6 +88,15 @@ class OgcHttpTest {
 				"http://www.opengis.net/spec/ogcapi-features-3/1.0/conf/filter",
 				"http://www.opengis.net/spec/cql2/1.0/conf/cql2-text",
 				"http://www.opengis.net/spec/cql2/1.0/conf/cql2-json");
+	}
+
+	@Test
+	void theRootDeclaresItsConformanceAsAService() throws Exception {
+		List<String> served = json("/conformance").path("conformsTo").valueStream().map(JsonNode::asString).toList();
+		// the same answer as over HTTP, without an HTTP request
+		assertThat(conformance.conformanceClasses()).isEqualTo(served);
+		assertThat(conformance.standards()).containsExactly(ConformanceClasses.FEATURES_PART_1_STANDARD,
+				ConformanceClasses.FEATURES_PART_3_STANDARD, ConformanceClasses.CQL2_STANDARD);
 	}
 
 	@Test

@@ -181,6 +181,37 @@ conformance classes it contributes. The server offers the `filter` parameter and
 conformance classes only while at least one language is registered. Another language, such
 as an ECQL dialect, is one more service producing the same model.
 
+### 4.4 Conformance
+
+What a root conforms to is not a constant: it starts from `ConformanceClasses.CORE_CLASSES`
+and grows with what is installed beside it — the Part 3 classes and the CQL2 classes of the
+registered filter languages. Only the running server knows the answer, so it publishes it
+instead of leaving consumers to guess:
+
+| Consumer | Where it reads the answer |
+|----------|---------------------------|
+| An HTTP client | `GET {root}/conformance` |
+| A bundle in the same framework | the `ConformanceDeclaration` service of that root |
+
+Every server instance is registered under `Servlet` **and** `ConformanceDeclaration`, with
+the service properties of its configuration, so a consumer selects the root it means by
+`(osgi.http.whiteboard.servlet.name=…)`, a `service.pid` filter or any other configured
+property, and reads `conformanceClasses()` without an HTTP request.
+
+`standards()` answers the other question a catalogue asks. A conformance class names one
+requirements class; `dct:conformsTo` of a DCAT `dcat:DataService` wants the standard as a
+whole. `ConformanceClasses.standardOf` maps the one IRI to the other —
+`…/spec/<standard>/<version>/conf/<class>` is part of `…/doc/IS/<standard>/<version>` — so a
+root serving CQL2 reports Features Part 1, Part 3 and CQL2 and stops reporting what is
+uninstalled, with no second list to keep in step. An IRI of another shape names no standard
+document and is left out, logged at `DEBUG` so the gap is traceable.
+
+Both types live in `org.eclipse.fennec.ogc.features.api.conformance`, not in
+`org.eclipse.fennec.ogc.features.api`. The package uses nothing but `java.util`, so it
+exports without a `uses:` constraint, and a consumer that only asks what a root conforms to
+imports neither EMF nor the CQL2 model nor the `FeatureSource` side of the SPI. An
+`Import-Package` is all or nothing; this is what keeps it cheap.
+
 ---
 
 ## 5. CQL2
