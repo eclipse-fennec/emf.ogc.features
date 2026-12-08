@@ -22,6 +22,7 @@ import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.fennec.ogc.features.api.CollectionProvider;
 import org.eclipse.fennec.ogc.features.api.FeatureSource;
 import org.eclipse.fennec.ogc.features.api.FilterLanguage;
+import org.eclipse.fennec.ogc.features.api.conformance.ConformanceDeclaration;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
@@ -53,12 +54,16 @@ import jakarta.servlet.http.HttpServletResponse;
  * {@code osgi.http.whiteboard.target} pick the servlet context and the HTTP runtime.
  * {@code ePackage.target}, {@code source.target} and {@code collectionProvider.target}
  * narrow what the instance binds. Without a configuration nothing is served.
+ * <p>
+ * Every instance is also a {@link ConformanceDeclaration}, so what the root conforms to is
+ * readable in the framework, with the same service properties selecting the root.
  */
-@Component(service = Servlet.class, name = OgcFeaturesServlet.PID, configurationPolicy = ConfigurationPolicy.REQUIRE)
+@Component(service = { Servlet.class, ConformanceDeclaration.class }, name = OgcFeaturesServlet.PID,
+		configurationPolicy = ConfigurationPolicy.REQUIRE)
 @Designate(ocd = OgcFeaturesServlet.Config.class, factory = true)
 @HttpWhiteboardServletName("fennec-ogc-features")
 @HttpWhiteboardServletPattern({ "/ogc", "/ogc/*" })
-public class OgcFeaturesServlet extends HttpServlet {
+public class OgcFeaturesServlet extends HttpServlet implements ConformanceDeclaration {
 
 	private static final long serialVersionUID = 1L;
 
@@ -174,6 +179,11 @@ public class OgcFeaturesServlet extends HttpServlet {
 
 	void removeLanguage(FilterLanguage language) {
 		languages.remove(language.name(), language);
+	}
+
+	@Override
+	public List<String> conformanceClasses() {
+		return api.conformanceClasses();
 	}
 
 	@Override

@@ -1,10 +1,15 @@
 Bundle-Name: Fennec OGC Features API
 Bundle-Description: The protocol neutral feature access SPI of Fennec OGC Features: collection \
  descriptors derived from annotated EClasses or declared by a CollectionProvider, feature queries with a CQL2 filter and the \
- FeatureSource a backend implements.
+ FeatureSource a backend implements. The conformance classes a root declares are a package of their \
+ own, importable without the rest.
 
 -library: enableEMF
 
 -buildpath: \
 	org.geojson.model;version=latest,\
 	net.opengis.cql2.model;version=snapshot
+
+-testpath: \
+	${junit},\
+	assertj-core;version=latest
