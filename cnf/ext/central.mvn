@@ -120,9 +120,9 @@ org.slf4j:slf4j-api:1.7.36
 
 # PoC: pinned to a concrete released version (the original template used ${Bundle-Version},
 # which only resolves during mustache template processing, not in a plain workspace).
-org.eclipse.fennec.bnd:org.eclipse.fennec.bnd.library:0.0.10
-org.eclipse.fennec.bnd:org.eclipse.fennec.jacoco.bnd.library:0.0.10
-org.eclipse.fennec.bnd:org.eclipse.fennec.osgitest.bnd.library:0.0.10
+org.eclipse.fennec.bnd:org.eclipse.fennec.bnd.library:0.1.0-SNAPSHOT
+org.eclipse.fennec.bnd:org.eclipse.fennec.jacoco.bnd.library:0.1.0-SNAPSHOT
+org.eclipse.fennec.bnd:org.eclipse.fennec.osgitest.bnd.library:0.1.0-SNAPSHOT
 
 org.bndtools:org.bndtools.templates.osgi:${bndversion}
 
